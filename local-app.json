@@ -1,0 +1,75 @@
+{
+  "schema": "local-app.v1",
+  "id": "fettle",
+  "name": "Fettle",
+  "summary": "Repair or measure a finished 3D print file (STL, 3MF), or fill a plate with copies; not to design, cut or join parts.",
+  "kind": "custom",
+  "data": "open",
+  "launcher": [
+    "~/.local/bin/fettle",
+    "mcp",
+    "--slice",
+    "slm"
+  ],
+  "identity": "fettle-mcp-slm",
+  "tools": [
+    {
+      "name": "fettle_status",
+      "effect": "read"
+    },
+    {
+      "name": "fettle_what_is_this",
+      "effect": "read"
+    },
+    {
+      "name": "fettle_inspect",
+      "effect": "read",
+      "timeout_s": 60
+    },
+    {
+      "name": "fettle_fix",
+      "effect": "new-file",
+      "timeout_s": 300
+    },
+    {
+      "name": "fettle_count_fit",
+      "effect": "read",
+      "timeout_s": 60
+    },
+    {
+      "name": "fettle_fill",
+      "effect": "new-file",
+      "timeout_s": 120
+    }
+  ],
+  "full": [
+    "~/.local/bin/fettle",
+    "mcp",
+    "--slice",
+    "full"
+  ],
+  "accepts": [
+    ".3mf",
+    ".stl",
+    ".obj",
+    ".ply",
+    ".glb",
+    ".gltf"
+  ],
+  "makes": [
+    ".3mf",
+    ".stl",
+    ".obj",
+    ".ply",
+    ".glb"
+  ],
+  "network": [
+    "127.0.0.1:7423"
+  ],
+  "reads": [
+    "~/.local/bin",
+    "~/Library/Application Support/ObjectHealer",
+    "~/Library/Application Support/BambuStudio/system/BBL"
+  ],
+  "bundle": "/Applications/Fettle.app"
+}

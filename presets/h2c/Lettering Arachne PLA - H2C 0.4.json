@@ -1,0 +1,40 @@
+{
+  "type": "process",
+  "name": "Lettering Arachne PLA - H2C 0.4",
+  "print_settings_id": "Lettering Arachne PLA - H2C 0.4",
+  "inherits": "0.16mm High Quality @BBL H2C",
+  "from": "User",
+  "version": "2.9.0.79",
+  "compatible_printers": [
+    "Bambu Lab H2C 0.4 nozzle"
+  ],
+  "wall_generator": "arachne",
+  "outer_wall_speed": [
+    "80",
+    "80",
+    "80",
+    "80",
+    "80"
+  ],
+  "top_surface_speed": [
+    "80",
+    "80",
+    "80",
+    "80",
+    "80"
+  ],
+  "print_extruder_id": [
+    "1",
+    "1",
+    "1",
+    "2",
+    "2"
+  ],
+  "print_extruder_variant": [
+    "Direct Drive Standard",
+    "Direct Drive High Flow",
+    "Direct Drive E3D High Flow",
+    "Direct Drive Standard",
+    "Direct Drive High Flow"
+  ]
+}

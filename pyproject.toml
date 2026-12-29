@@ -1,11 +1,11 @@
 [project]
 name = "object-healer"
 dynamic = ["version"]
-description = "Repair meshes for 3D printing in headless Blender: merge duplicate vertices, fix normals, fill holes. Drag-and-drop window or command line."
+description = "Repair and validate meshes for 3D printing in headless Blender, including structure-preserving 3MF healing. Window, Finder Quick Action or command line."
 readme = "README.md"
 license = "GPL-3.0-or-later"
 authors = [{ name = "Aaron Montgomery" }]
-keywords = ["mesh repair", "3d printing", "blender", "stl", "watertight", "3d scanning"]
+keywords = ["mesh repair", "3d printing", "blender", "stl", "3mf", "watertight", "3d scanning"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Environment :: MacOS X",
@@ -22,12 +22,15 @@ dependencies = [
 [project.optional-dependencies]
 # --strip-floaters: drop scan debris before the Blender pass
 scan = ["pymeshlab>=2023.12", "numpy>=1.24"]
+# 2.5D manifold fallback repair and --reproject-paint spatial paint transfer
+manifold = ["manifold3d>=2.5", "shapely>=2.0", "numpy>=1.24"]
 
 [project.urls]
 Homepage = "https://github.com/Euda1mon1a/object-healer"
 Issues = "https://github.com/Euda1mon1a/object-healer/issues"
 
 [project.scripts]
+fettle = "object_healer.cli:main"
 object-healer = "object_healer.cli:main"
 
 [dependency-groups]
@@ -46,5 +49,5 @@ core-metadata-version = "2.4"
 
 [tool.hatch.build.targets.sdist]
 core-metadata-version = "2.4"
-# docs/icon holds the icon's sources for the README; the app ships only src/object_healer/icons
-exclude = ["/docs"]
+# Keep the examples in the source archive. Real regression models stay local.
+exclude = ["/tests/local_samples"]

@@ -1,0 +1,16 @@
+{
+  "type": "process",
+  "name": "Functional PLA Five Walls - A1 0.4",
+  "print_settings_id": "Functional PLA Five Walls - A1 0.4",
+  "inherits": "0.20mm Standard @BBL A1",
+  "from": "User",
+  "version": "2.9.0.89",
+  "compatible_printers": [
+    "Bambu Lab A1 0.4 nozzle"
+  ],
+  "wall_loops": "5",
+  "top_shell_layers": "5",
+  "bottom_shell_layers": "5",
+  "sparse_infill_density": "25%",
+  "sparse_infill_pattern": "gyroid"
+}

@@ -226,8 +226,15 @@ def test_heal_file_gives_blender_the_staged_copy(model_dir):
         seen["staged"], seen["cwd"] = staged, kw["cwd"]
         seen["files"] = sorted(os.listdir(os.path.dirname(staged)))
         import subprocess
-        line = b.RESULT_PREFIX + json.dumps({"status": "ok", "input": staged, "output": "/o.stl",
-                                             "vertices": 8, "faces": 12, "reason": None})
+        output = cmd[-1]
+        with open(output, "w") as f:
+            f.write("exported mesh")
+        line = b.RESULT_PREFIX + json.dumps({"status": "ok", "input": staged, "output": output,
+                                             "vertices": 8, "faces": 12, "reason": None,
+                                             "validation": {"saved_and_reloaded": True, "closed_manifold": True,
+                                                "consistent_winding": True, "positive_volume": True,
+                                                "degenerate_faces": 0, "duplicate_faces": 0,
+                                                "self_intersections": 0}})
         return subprocess.CompletedProcess(cmd, 0, line + "\n", "")
 
     r = b.heal_file(str(src), str(model_dir / "o.stl"), blender="/bin/blender", run=fake_run)
@@ -249,10 +256,16 @@ def test_cli_exit_status_is_one_for_a_refused_gltf(model_dir, monkeypatch, capsy
 
 def test_a_good_gltf_with_a_sibling_bin_still_heals(blender, broken_cube, tmp_path):
     trimesh = pytest.importorskip("trimesh")
+    existing = tmp_path / "cube.bin"
+    existing.write_bytes(b"prior sidecar")
     first = b.heal_file(str(broken_cube), str(tmp_path / "cube.gltf"), blender=blender)
     assert first.ok, first.reason
     doc = json.loads((tmp_path / "cube.gltf").read_text())
-    assert [x.get("uri") for x in doc["buffers"]] == ["cube.bin"]  # Blender wrote a sibling .bin
+    # A new export uses a distinct sibling to preserve earlier output.
+    [uri] = [x["uri"] for x in doc["buffers"]]
+    assert os.path.basename(uri) == uri and uri.endswith(".bin")
+    assert uri != existing.name and existing.read_bytes() == b"prior sidecar"
+    assert (tmp_path / uri).stat().st_size == doc["buffers"][0]["byteLength"]
     again = b.heal_file(str(tmp_path / "cube.gltf"), str(tmp_path / "again.stl"), blender=blender)
     assert again.ok, again.reason
     mesh = trimesh.load(str(tmp_path / "again.stl"), force="mesh")

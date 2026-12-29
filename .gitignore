@@ -8,3 +8,10 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Local app bundle builds
+output/
+
+# Optional, user-supplied test models
+/tests/local_samples/
+.pytest_cache/

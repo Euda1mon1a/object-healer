@@ -1,0 +1,15 @@
+{
+  "type": "process",
+  "name": "Wall Display Four Bottom Layers - H2C 0.4",
+  "print_settings_id": "Wall Display Four Bottom Layers - H2C 0.4",
+  "inherits": "0.24mm Standard @BBL H2C",
+  "from": "User",
+  "version": "2.9.0.79",
+  "compatible_printers": [
+    "Bambu Lab H2C 0.4 nozzle"
+  ],
+  "bottom_shell_layers": "4",
+  "bottom_shell_thickness": "0.8",
+  "sparse_infill_density": "10%",
+  "sparse_infill_pattern": "adaptivecubic"
+}

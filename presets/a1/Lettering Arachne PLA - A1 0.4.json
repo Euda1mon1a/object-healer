@@ -1,0 +1,24 @@
+{
+  "type": "process",
+  "name": "Lettering Arachne PLA - A1 0.4",
+  "print_settings_id": "Lettering Arachne PLA - A1 0.4",
+  "inherits": "0.16mm High Quality @BBL A1",
+  "from": "User",
+  "version": "2.9.0.89",
+  "compatible_printers": [
+    "Bambu Lab A1 0.4 nozzle"
+  ],
+  "wall_generator": "arachne",
+  "outer_wall_speed": [
+    "80"
+  ],
+  "top_surface_speed": [
+    "80"
+  ],
+  "print_extruder_id": [
+    "1"
+  ],
+  "print_extruder_variant": [
+    "Direct Drive Standard"
+  ]
+}
