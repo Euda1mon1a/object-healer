@@ -6,30 +6,43 @@ Fettle repairs meshes for 3D printing. Drop an STL into **Heal mesh** to see the
 edges, write a repaired copy, and compare the two models. For a Bambu Studio project,
 Fettle can also check the plate, inspect painted faces, and arrange copies.
 
-This is the development version of [ObjectHealer](https://github.com/Euda1mon1a/object-healer).
-Both `object-healer` and `fettle` run the same program. The examples below use this
-checkout. The published v0.1.1 package predates the workbench.
+## Install Fettle
+
+The [PyPI package](https://pypi.org/project/object-healer/) is **`object-healer`**.
+Version 0.2.0 adds the workbench. Both `fettle` and `object-healer` launch it.
+The package named `fettle` on PyPI is a different project.
+
+To try the command without replacing an existing launcher, use
+[uv](https://docs.astral.sh/uv/guides/tools/) and name the package explicitly.
+
+```sh
+uvx --from object-healer fettle --version
+uvx --from object-healer fettle tool inspect part.stl
+```
+
+For a persistent install, use `uv tool install object-healer`. If you installed
+the earlier command with uv, run `uv tool upgrade object-healer`. In a Python
+virtual environment you can use `python -m pip install --upgrade object-healer`.
+Check `fettle --version` and `object-healer --version` after updating. If they
+differ, check `command -v fettle` for a separate app launcher.
+
+For scan cleanup or the manifold repair fallback, install the extras with
+`uv tool install 'object-healer[scan,manifold]'`. Blender and Bambu Studio
+are separate applications.
 
 ## Try one mesh
 
 Use a copy of a small part with a known defect. Install Blender 4 or later for repair.
 Fettle checks `BLENDER`, the standard macOS application locations and then your path.
-The project uses Python 3.10 or later. The instructions below use Python 3.12 and uv.
-
-```sh
-uv sync --frozen --extra manifold
-.venv/bin/fettle
-```
+Fettle needs Python 3.10 or later. Run `fettle` to open the window.
 
 In **Heal mesh**, add the file and select **Heal & Fix**. Inspect the result before slicing.
 Filling a hole can close an opening the part needs. A closed mesh can still be too thin,
 the wrong size, or resting on the wrong face.
 
-For a terminal session, activate the environment and substitute your own paths.
-Use a fresh output name.
+For a terminal session, substitute your own paths and use a fresh output name.
 
 ```sh
-source .venv/bin/activate
 fettle tool inspect part.stl
 fettle heal part.stl -o repaired.stl
 fettle tool inspect repaired.stl
@@ -51,9 +64,8 @@ The heal command exits with 0 for success, 1 for a failed part and 2 for setup o
 | Inspect paint | `fettle paint-map Painted.3mf` | The original project with its assignments and filament slots. |
 | Measure a placed part | `fettle maquette-mesh Part.maquette.zip` | The project with the placed mesh and manifest. Omit `-o` to measure only. |
 
-For scan processing, run `uv sync --frozen --extra scan --extra manifold` and restart
-Fettle. Inspect the result of debris removal before accepting it. Blender and Bambu
-Studio are separate applications. The Bambu tools that run a slice need a compatible
+Inspect the result of debris removal before accepting it.
+The Bambu tools that run a slice need a compatible
 local Bambu Studio installation. Printer profiles in this repository are starting
 points for inspection.
 
@@ -103,8 +115,11 @@ and schema against `FETTLE_BRIDGE_HOST` and `FETTLE_BRIDGE_SCHEMA`, which defaul
 
 ## Development
 
+From a checkout, use Python 3.12 and uv. Add `--extra scan` to test scan cleanup.
+
 ```sh
 uv sync --frozen --group dev --extra manifold
+.venv/bin/fettle --version
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q
 ```
 

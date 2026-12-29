@@ -1,7 +1,7 @@
 [project]
 name = "object-healer"
 dynamic = ["version"]
-description = "Repair and validate meshes for 3D printing in headless Blender, including structure-preserving 3MF healing. Window, Finder Quick Action or command line."
+description = "Fettle repairs meshes for 3D printing, checks Bambu 3MF projects and inspects painted faces. Workbench and command line."
 readme = "README.md"
 license = "GPL-3.0-or-later"
 authors = [{ name = "Aaron Montgomery" }]
