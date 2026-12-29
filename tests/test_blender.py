@@ -57,7 +57,7 @@ def test_default_output():
 @pytest.mark.parametrize("name,out,reason", [
     ("missing.stl", "o.stl", "no such file"),
     ("part.step", "o.stl", "unsupported input format .step"),
-    ("part.stl", "o.3mf", "unsupported output format .3mf"),
+    ("part.stl", "o.3mf", "3MF healing preserves the project package"),
     ("part.stl", "part.stl", "overwrite the input"),
     ("part.stl", "nodir/o.stl", "does not exist"),
 ])
@@ -75,34 +75,76 @@ def test_check_paths_accepts_a_format_change(tmp_path):
 # --- running Blender ---------------------------------------------------------------------------
 
 class FakeRun:
-    def __init__(self, stdout="", stderr="", returncode=0, exc=None):
+    def __init__(self, stdout="", stderr="", returncode=0, exc=None, output_file=None):
         self.stdout, self.stderr, self.returncode, self.exc = stdout, stderr, returncode, exc
+        self.output_file = output_file
         self.cmd = None
 
     def __call__(self, cmd, **kw):
         self.cmd, self.kw = cmd, kw
         if self.exc:
             raise self.exc
+        if self.output_file:
+            self.output_file.write_text("exported mesh")
         return subprocess.CompletedProcess(cmd, self.returncode, self.stdout, self.stderr)
 
 
 def result_line(**r):
     base = {"status": "ok", "input": "/in.stl", "output": "/out.stl",
-            "vertices": 8, "faces": 11, "reason": None}
+            "vertices": 8, "faces": 11, "reason": None,
+            "validation": {"saved_and_reloaded": True, "closed_manifold": True, "consistent_winding": True,
+                           "positive_volume": True, "degenerate_faces": 0,
+                           "duplicate_faces": 0, "self_intersections": 0}}
     return b.RESULT_PREFIX + json.dumps({**base, **r})
 
 
-def test_run_blender_command_and_result():
-    run = FakeRun(stdout="Blender 5.1\nOK:/out.stl:8:11\n" + result_line() + "\n")
-    r = b.run_blender("/in.stl", "/out.stl", "/bin/blender", timeout=7, run=run, cwd="/work")
-    assert (r.ok, r.output, r.vertices, r.faces) == (True, "/out.stl", 8, 11)
+def test_run_blender_command_and_result(tmp_path):
+    out = tmp_path / "out.stl"
+    run = FakeRun(stdout="Blender 5.1\n" + result_line(output=str(out)) + "\n", output_file=out)
+    r = b.run_blender("/in.stl", str(out), "/bin/blender", timeout=7, run=run, cwd="/work")
+    assert (r.ok, r.output, r.vertices, r.faces) == (True, str(out), 8, 11)
     # factory settings (no user add-ons or startup scripts) and auto-run of embedded Python off
     assert run.cmd[:7] == ["/bin/blender", "--background", "--factory-startup", "--disable-autoexec",
                            "--python-exit-code", "1", "--python"]
     assert "--enable-autoexec" not in run.cmd and "-y" not in run.cmd
     assert run.cmd[7] == b.heal_script()
-    assert run.cmd[8:] == ["--", "/in.stl", "--output", "/out.stl"]
+    assert run.cmd[8:] == ["--", "/in.stl", "--output", str(out)]
     assert run.kw["timeout"] == 7 and run.kw["cwd"] == "/work"
+
+
+@pytest.mark.parametrize("code,record,content,reason", [
+    (1, {}, "new", "status 1 after reporting success"),
+    (0, {}, None, "nonempty regular output"),
+    (0, {}, "", "nonempty regular output"),
+    (0, {"output": "/wrong.stl"}, "new", "requested output"),
+    (0, {"input": "/wrong.stl"}, "new", "does not match the input"),
+    (0, {"vertices": 0}, "new", "empty or invalid mesh"),
+    (0, {"faces": True}, "new", "empty or invalid mesh"),
+])
+def test_success_marker_alone_cannot_establish_success(tmp_path, code, record, content, reason):
+    out = tmp_path / "out.stl"
+    def run(cmd, **kwargs):
+        if content is not None:
+            out.write_text(content)
+        return subprocess.CompletedProcess(cmd, code, result_line(output=str(out), **record)
+                                           if "output" not in record else result_line(**record), "")
+    result = b.run_blender("/in.stl", str(out), "/bin/blender", run=run, cwd=str(tmp_path))
+    assert not result.ok and reason in result.reason
+
+
+def test_stale_output_does_not_establish_success(tmp_path):
+    out = tmp_path / "out.stl"
+    out.write_text("an earlier healed mesh")
+    result = b.run_blender("/in.stl", str(out), "/bin/blender",
+                           run=FakeRun(stdout=result_line(output=str(out))), cwd=str(tmp_path))
+    assert not result.ok and "unchanged" in result.reason
+
+
+@pytest.mark.parametrize("text", ["not json", "[]", result_line()[len(b.RESULT_PREFIX):] + "\n" + result_line()])
+def test_malformed_or_duplicate_results_fail_cleanly(tmp_path, text):
+    result = b.run_blender("/in.stl", str(tmp_path / "out.stl"), "/bin/blender",
+                           run=FakeRun(stdout=b.RESULT_PREFIX + text), cwd=str(tmp_path))
+    assert not result.ok and "invalid Blender result" in result.reason
 
 
 def test_run_blender_reports_the_scripts_error():
@@ -166,7 +208,13 @@ class SeqRun:
         self.cmds.append(cmd)
         self.cwds = getattr(self, "cwds", []) + [kw.get("cwd")]
         out, err, code = self.answers.pop(0)
-        if cmd[1:3] == ["-m", "object_healer.floaters"] and code == 0:
+        if b.RESULT_PREFIX in out:
+            # Model Blender's per-invocation result and output, including staged inputs.
+            src, dst = cmd[-3], cmd[-1]
+            with open(dst, "w") as f:
+                f.write("exported mesh")
+            out = result_line(input=src, output=dst)
+        if cmd[1:5] == ["-I", "-B", "-m", "object_healer.floaters"] and code == 0:
             open(cmd[-1], "w").close()
         return subprocess.CompletedProcess(cmd, code, out, err)
 
@@ -180,7 +228,7 @@ def test_heal_file_strip_floaters_feeds_blender_the_stripped_copy(tmp_path):
                     strip_floaters=True, run=run)
     strip_cmd, blender_cmd = run.cmds
     stripped = strip_cmd[-1]
-    assert strip_cmd[:5] == [sys.executable, "-I", "-m", "object_healer.floaters", str(src)]
+    assert strip_cmd[:6] == [sys.executable, "-I", "-B", "-m", "object_healer.floaters", str(src)]
     assert run.cwds[0] == run.cwds[1] == os.path.dirname(stripped)
     assert stripped.endswith("stripped.ply")
     assert blender_cmd[-3:] == [stripped, "--output", str(tmp_path / "scan.stl")]
@@ -241,3 +289,30 @@ def test_heal_file_never_imports_a_planted_package(tmp_path, monkeypatch):
     assert not marker.exists()
     assert not r.ok and r.reason.startswith("floater removal failed")
     assert run_blender_calls == []
+
+
+def test_default_output_keeps_previous_repair(tmp_path):
+    old = tmp_path / "part_healed.stl"
+    old.write_text("previous repair")
+    assert b.default_output(str(tmp_path / "part.stl")) == str(tmp_path / "part_healed_2.stl")
+    assert old.read_text() == "previous repair"
+
+
+def test_explicit_existing_output_refused_before_blender(tmp_path):
+    src, dst = tmp_path / "part.stl", tmp_path / "out.stl"
+    src.write_text("input")
+    dst.write_text("previous result")
+    run = FakeRun()
+    result = b.heal_file(str(src), str(dst), blender="/blender", run=run)
+    assert not result.ok and "already exists" in result.reason
+    assert dst.read_text() == "previous result" and run.cmd is None
+
+
+@pytest.mark.parametrize("validation", [None, {}, {"closed_manifold": True},
+    {"closed_manifold": True, "consistent_winding": True, "positive_volume": True,
+     "degenerate_faces": 0, "duplicate_faces": 0, "self_intersections": 1}])
+def test_missing_or_failed_geometry_validation_is_not_success(tmp_path, validation):
+    out = tmp_path / "out.stl"
+    result = b.run_blender("/in.stl", str(out), "/blender", cwd=str(tmp_path),
+        run=FakeRun(stdout=result_line(output=str(out), validation=validation), output_file=out))
+    assert not result.ok and "certify" in result.reason

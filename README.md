@@ -1,120 +1,127 @@
-<p align="center"><img src="https://raw.githubusercontent.com/Euda1mon1a/object-healer/main/docs/icon/icon-256.png" width="128" alt="ObjectHealer icon"></p>
+<p align="center"><img src="docs/icon/icon-256.png" width="112" alt="ObjectHealer"></p>
 
-# ObjectHealer
+# Fettle
 
-ObjectHealer repairs meshes for 3D printing. Give it an OBJ, STL, PLY, GLB or glTF file and
-it writes a copy with duplicate vertices merged, normals pointing outward and holes filled, so
-the slicer gets a closed solid. The repair runs in Blender with no window open, from a
-drag-and-drop window or from the command line.
+Fettle repairs meshes for 3D printing. Drop an STL into **Heal mesh** to see the open
+edges, write a repaired copy, and compare the two models. For a Bambu Studio project,
+Fettle can also check the plate, inspect painted faces, and arrange copies.
 
-It started as the repair step of [Splinter](https://github.com/Euda1mon1a/splinter), a mesh
-segmentation tool, and became its own tool because most scanned or generated meshes need
-repair whether or not they get segmented.
+This is the development version of [ObjectHealer](https://github.com/Euda1mon1a/object-healer).
+Both `object-healer` and `fettle` run the same program. The examples below use this
+checkout. The published v0.1.1 package predates the workbench.
 
-## Requirements
+## Try one mesh
 
-- **Blender 4.0 or later.** Verified with Blender 5.1.0 on macOS 27 (Apple silicon). Older
-  versions lack the import and export operators it uses. ObjectHealer looks for Blender in this
-  order:
-  1. the `BLENDER` environment variable;
-  2. `/Applications/Blender.app`, then `~/Applications/Blender.app`;
-  3. `blender` on your PATH.
-- **Python 3.10 or later.** Tested on 3.10, 3.12 and 3.14.
+Use a copy of a small part with a known defect. Install Blender 4 or later for repair.
+Fettle checks `BLENDER`, the standard macOS application locations and then your path.
+The project uses Python 3.10 or later. The instructions below use Python 3.12 and uv.
 
-## Install
-
-```bash
-uv tool install object-healer
-# or
-pipx install object-healer
+```sh
+uv sync --frozen --extra manifold
+.venv/bin/fettle
 ```
 
-Raw scans usually need floater removal as well. It comes with the `scan` extra, which adds
-PyMeshLab:
+In **Heal mesh**, add the file and select **Heal & Fix**. Inspect the result before slicing.
+Filling a hole can close an opening the part needs. A closed mesh can still be too thin,
+the wrong size, or resting on the wrong face.
 
-```bash
-uv tool install 'object-healer[scan]'
-# or
-pipx install 'object-healer[scan]'
+For a terminal session, activate the environment and substitute your own paths.
+Use a fresh output name.
+
+```sh
+source .venv/bin/activate
+fettle tool inspect part.stl
+fettle heal part.stl -o repaired.stl
+fettle tool inspect repaired.stl
 ```
 
-## Use
+Check dimensions, triangle counts and open edges on both files. For a difficult
+repair, keep the original so you can try another approach. `--blender PATH` selects a
+Blender executable and `--timeout SECONDS` changes the 300-second per-file limit.
+The heal command exits with 0 for success, 1 for a failed part and 2 for setup or usage errors.
 
-### Window
+## Working with a project
 
-```bash
-object-healer
+| Task | What to use | What to keep |
+| --- | --- | --- |
+| Repair a surface | **Heal mesh** or `fettle heal` | Original and repaired files. STL discards color. |
+| Remove scan debris | `fettle heal --strip-floaters scan.ply` with the `scan` extra | The scan. Small disconnected pieces can be intentional. |
+| Position copies | **Fill plate** or `fettle fill --help` | The saved 3MF and a separate output. Check the nozzle and exclusion areas. |
+| Check printer settings | **Prepare for Bambu** or `fettle audit-bambu --help` | An editable copy. Reopen in Bambu Studio, reslice and review the toolpaths. |
+| Inspect paint | `fettle paint-map Painted.3mf` | The original project with its assignments and filament slots. |
+| Measure a placed part | `fettle maquette-mesh Part.maquette.zip` | The project with the placed mesh and manifest. Omit `-o` to measure only. |
+
+For scan processing, run `uv sync --frozen --extra scan --extra manifold` and restart
+Fettle. Inspect the result of debris removal before accepting it. Blender and Bambu
+Studio are separate applications. The Bambu tools that run a slice need a compatible
+local Bambu Studio installation. Printer profiles in this repository are starting
+points for inspection.
+
+### Reading Maquette files
+
+An STL is enough for routine repair. A saved Maquette project with a binary placed STL
+can also be opened for geometry without installing Maquette. Advanced workflows need
+separate macOS applications. These tools are optional and are not bundled here.
+
+- [Measure a model or freeze a frame](docs/maquette-models.md).
+  GLB import uses a compatible Maquette installation. An animated model also needs
+  Repoussé with the pose command and Blender. Pick a frame before repairing it.
+  If those apps are unavailable, export a static STL from the original editor.
+- [Check paint before slicing](docs/maquette-paint.md).
+  A painted 3MF can be inspected directly. Reading paint from a reduced Maquette
+  project and building its H2C plate require a compatible local Maquette installation.
+
+### Local assistants
+
+`fettle tool --help` lists the single-command tools. `fettle mcp --slice slm` starts
+the compact stdio server. Use `--slice full` for the larger catalog. Some tools write
+files or start a local process. Review those operations before enabling them in a client.
+
+When asking for dimensions, request `fettle_inspect` with the exact file and verify
+the returned path or digest. Check the actual tool result. A fluent answer alone
+cannot establish that the assistant opened the model.
+
+Workload coordination and local model metadata are optional. Fettle makes no bridge
+requests on an unconfigured machine. Only set `FETTLE_STOMATA_URL` for a compatible,
+trusted service at `http://127.0.0.1:<port>`. The model catalog checks the host
+and schema against `FETTLE_BRIDGE_HOST` and `FETTLE_BRIDGE_SCHEMA`, which default to
+`local` and `fettle.defaults.v1`. `FETTLE_STOMATA_DISABLE=1` disables automatic bridge access.
+`fettle models --json` reports configuration and availability. It does not run inference.
+
+## File handling
+
+- Blender runs without your add-ons and with script auto-run disabled.
+  Fettle refuses Blender project files. OBJ materials are omitted.
+- A glTF or GLB can reference inline base64 data or ordinary files inside its folder.
+  Absolute paths, URLs, paths that leave that folder and linked resources are refused.
+  Blender receives a staged copy. The model and its external resources have separate
+  1 GiB limits. The latter is a total across referenced files.
+- Each glTF export uses a distinct sibling buffer name. Keep the `.gltf` file and
+  its `.bin` together. For a single-file handoff, consider a GLB.
+- A 3MF can contain multiple objects, settings and paint. Check the output in the
+  target slicer. An old slice cannot establish that an edited project will print.
+
+## Development
+
+```sh
+uv sync --frozen --group dev --extra manifold
+QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q
 ```
 
-Drop files on the window, or use **Browse files...**, then click **Heal All**. Each healed copy
-is written next to its original as `<name>_healed.<ext>`. Hover over a finished row for the
-output path or the full error. Tick **Strip floating pieces first** for raw scans; the option
-is greyed out until the `scan` extra is installed.
+Some tests use Blender, macOS build tools, the scan extra or specific local samples.
+The optional regression samples in `tests/local_samples/` are excluded from Git and
+the distribution. The regular test suite generates its own small meshes.
 
-### Command line
-
-```bash
-object-healer heal part.stl scan.ply model.glb     # each to <name>_healed.<ext>
-object-healer heal model.obj -o model.stl          # name the output; its extension picks the format
-object-healer heal --strip-floaters raw_scan.ply   # remove scan debris first
-```
-
-Other options: `--blender PATH` picks a specific Blender, and `--timeout SECONDS` sets the limit
-for each file (default 300). An existing output is overwritten; the input never is. The exit
-status is 0 when every file healed, 1 when any file failed, and 2 for a usage or setup error,
-such as no Blender or a missing extra.
-
-## What the repair does
-
-Each file gets its own Blender process, started with factory settings so your add-ons and
-preferences don't change the result. The file is imported, every mesh in it is joined into one
-object, and one Edit-mode pass runs:
-
-| Step | Blender operator | Fixes |
-|------|------------------|-------|
-| Merge by distance | `mesh.remove_doubles(threshold=0.0001)` | duplicate vertices, such as an STL's separate corners for every triangle |
-| Recalculate normals | `mesh.normals_make_consistent(inside=False)` | flipped and inside-out faces |
-| Fill holes | `mesh.fill_holes(sides=0)` | open boundaries of any size, closed so the mesh is watertight |
-
-**Floater removal** (`--strip-floaters`) runs before Blender. Blender's hole filling closes the
-object but keeps every disconnected piece, and a raw scan often carries specks of turntable and
-background. PyMeshLab removes each piece whose bounding-box diagonal is under 5% of the biggest
-piece's diagonal. The threshold is taken from the biggest piece rather than the whole file on
-purpose: MeshLab's own percentage is of the whole file's bounding box, so a single speck far
-from the object raises the threshold until it deletes the object too.
-
-## Limits
-
-- It closes holes and fixes normals. It does not repair self-intersections, edges shared by
-  three or more faces, or walls too thin to print.
-- Hole filling closes every open boundary, including openings you meant to keep, so an open
-  shell such as a single-surface cup comes back closed.
-- Each filled hole becomes one polygon. STL and GLB output is triangulated, but OBJ and PLY
-  output keeps that polygon for the next tool to triangulate.
-- Duplicate vertices within 0.0001 units are merged. For a model in millimetres that is
-  0.1 µm; for a model in metres it is 0.1 mm.
-- Materials from an OBJ's `.mtl` are dropped on import. An `.mtl` can name any image on disk,
-  and GLB output would embed it. OBJ output never carries materials.
-- With `--strip-floaters`, the mesh passes through PLY on its way to Blender, so UVs and
-  materials from the input are lost. Scans rarely carry either.
-- `--strip-floaters` needs faces, so it refuses a point cloud.
-- Blender files (`.blend`) are refused, because they can carry embedded Python. Blender runs
-  with factory settings and with auto-run of embedded scripts off.
-- A glTF or GLB may refer to other files only through base64 `data:` URIs or relative paths
-  inside its own folder. Absolute paths, `..` escapes, `file:` or web URLs and symlinks (even
-  ones that stay in the folder) are refused. Blender then gets a private copy of the model and
-  of those files only.
-- The model's folder is opened once, and the model and every file it refers to are opened from
-  that open folder without following a symlink. Renaming or swapping folders while it runs
-  can't redirect a read to somewhere else.
-- Files a glTF or GLB refers to must be ordinary files: no extra hard links and no sparse
-  files, and together no more than 1 GiB. The .gltf or .glb itself may be up to 1 GiB and must
-  not be sparse either.
+For a local macOS bundle, use a supported Apple Silicon Python and Xcode installation.
+Run `bash scripts/build_app.sh --no-install`. The default build stays under
+`output/portable` and uses ad hoc signing unless you set `FETTLE_SIGN_IDENTITY`.
+To include scan cleanup, sync both extras before building. The build uses the
+staged Qt libraries and leaves the Python environment intact. When building from
+a downloaded archive, the receipt records source file hashes and leaves both Git
+fields empty. Local test builds are not notarized releases. Installation requires
+an explicit destination or an install flag.
 
 ## License
 
-GPL-3.0-or-later. Copyright 2026 Aaron Montgomery. The repair script runs inside Blender
-through Blender's Python API, and Blender's license asks that such scripts be shared under the
-GPL. The window uses PyQt6, which is GPL as well. See [LICENSE](LICENSE).
-
-Provided as-is; bug reports are welcome, fixes are not guaranteed.
+GPL-3.0-or-later. Copyright 2026 Aaron Montgomery. See [LICENSE](LICENSE).
+ObjectHealer began as the repair step of [Splinter](https://github.com/Euda1mon1a/splinter).

@@ -81,6 +81,24 @@ def _uris(doc):
                 yield f"{key}[{i}].uri", item["uri"]
 
 
+def _needs_frame(doc):
+    return bool(doc.get("animations") or doc.get("skins") or
+                any(isinstance(n, dict) and "skin" in n for n in (doc.get("nodes") or [])))
+
+
+def is_clip(path):
+    """Route small, self-contained animation headers in the window. Stage checks every file again."""
+    try:
+        with open(path, "rb") as stream:
+            header = stream.read(20)
+            magic, version, _, n, kind = struct.unpack("<4sIIII", header)
+            if magic != GLB_MAGIC or version != 2 or kind != GLB_JSON_CHUNK or not 0 < n <= 4 * 1024**2:
+                return False
+            return _needs_frame(_json_from(header + stream.read(n), True))
+    except (ValueError, TypeError, OSError, struct.error, RecursionError):
+        return False
+
+
 def _inside(folder, path):
     return os.path.commonpath([folder, path]) == folder
 
@@ -222,8 +240,11 @@ def stage(src, dest):
         data = _read_model(dfd, name)
         try:
             doc = _json_from(data, glb)
+            if _needs_frame(doc):
+                raise Refused("This model has a rig or animation. Choose a frame in Import Maquette Model "
+                              "or use maquette-mesh on an embedded GLB before repairing a separate STL.")
             uris = list(_uris(doc))
-        except (ValueError, UnicodeDecodeError) as e:
+        except (ValueError, TypeError, RecursionError) as e:
             raise Refused(f"not a readable glTF file ({e})") from None
 
         refs = {}

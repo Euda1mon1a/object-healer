@@ -1,0 +1,47 @@
+{
+  "type": "process",
+  "name": "Wall Display Fast PLA 0.42 - A1 0.6",
+  "print_settings_id": "Wall Display Fast PLA 0.42 - A1 0.6",
+  "inherits": "0.30mm Standard @BBL A1 0.6 nozzle",
+  "from": "User",
+  "version": "2.9.0.89",
+  "compatible_printers": [
+    "Bambu Lab A1 0.6 nozzle"
+  ],
+  "bottom_shell_layers": "1",
+  "bottom_shell_thickness": "0.36",
+  "bridge_speed": [
+    "65"
+  ],
+  "enable_prime_tower": "0",
+  "gap_infill_speed": [
+    "150"
+  ],
+  "initial_layer_infill_line_width": "0.72",
+  "initial_layer_infill_speed": [
+    "125"
+  ],
+  "initial_layer_line_width": "0.72",
+  "initial_layer_print_height": "0.36",
+  "initial_layer_speed": [
+    "75"
+  ],
+  "inner_wall_line_width": "0.72",
+  "internal_solid_infill_line_width": "0.72",
+  "layer_height": "0.42",
+  "line_width": "0.72",
+  "outer_wall_line_width": "0.65",
+  "sparse_infill_density": "10%",
+  "sparse_infill_line_width": "0.72",
+  "sparse_infill_pattern": "lightning",
+  "top_shell_layers": "3",
+  "top_shell_thickness": "1.2",
+  "top_surface_line_width": "0.65",
+  "wall_generator": "arachne",
+  "print_extruder_id": [
+    "1"
+  ],
+  "print_extruder_variant": [
+    "Direct Drive Standard"
+  ]
+}

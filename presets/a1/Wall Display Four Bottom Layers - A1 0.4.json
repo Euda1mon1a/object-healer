@@ -1,0 +1,15 @@
+{
+  "type": "process",
+  "name": "Wall Display Four Bottom Layers - A1 0.4",
+  "print_settings_id": "Wall Display Four Bottom Layers - A1 0.4",
+  "inherits": "0.24mm Draft @BBL A1",
+  "from": "User",
+  "version": "2.9.0.89",
+  "compatible_printers": [
+    "Bambu Lab A1 0.4 nozzle"
+  ],
+  "bottom_shell_layers": "4",
+  "bottom_shell_thickness": "0.8",
+  "sparse_infill_density": "10%",
+  "sparse_infill_pattern": "adaptivecubic"
+}
