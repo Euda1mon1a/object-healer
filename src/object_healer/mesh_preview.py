@@ -456,7 +456,9 @@ def _apply_xf_np(verts_np, xf, np):
         [xf[6], xf[7], xf[8]],
     ], dtype=np.float32)
     t = np.array([xf[9], xf[10], xf[11]], dtype=np.float32)
-    return verts_np @ R + t
+    # This is always a three-component row vector. A direct contraction avoids
+    # spurious floating-point warnings from some macOS matrix multiply builds.
+    return np.einsum("ij,jk->ik", verts_np, R, optimize=False) + t
 
 
 def _parse_3mf_block_fast(block: bytes, np):

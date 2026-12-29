@@ -530,3 +530,23 @@ def test_water_whisk_multiplate_preview_smoke():
     assert w.canvas._scene is not None and w.canvas._scene.active_plate == 2
     assert w.canvas.camera_state() == pytest.approx((-34.0, 26.0, 1.0))
     w.close()
+
+
+@pytest.mark.parametrize("count", [0, 1, 2048])
+def test_preview_affine_transform_keeps_row_order_and_finite_values(count):
+    """A batch of vertices must agree with scalar 3MF math without FP warnings."""
+    from object_healer.mesh_preview import _apply_xf_np
+
+    np = pytest.importorskip("numpy")
+    points = np.arange(count * 3, dtype=np.float32).reshape(count, 3) / 32
+    transform = (0, 1, 0, -1, 0, 0, 0, 0, 2, 14.5, -6.25, 3)
+    original = points.copy()
+    with np.errstate(all="raise"):
+        result = _apply_xf_np(points, transform, np)
+    expected = np.empty_like(points)
+    expected[:, 0] = 14.5 - points[:, 1]
+    expected[:, 1] = points[:, 0] - 6.25
+    expected[:, 2] = points[:, 2] * 2 + 3
+    np.testing.assert_array_equal(result, expected)
+    np.testing.assert_array_equal(points, original)
+    assert result.dtype == points.dtype

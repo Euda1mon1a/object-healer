@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/icon/icon-256.png" width="112" alt="ObjectHealer"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/Euda1mon1a/object-healer/v0.2.1/docs/icon/icon-256.png" width="112" alt="Fettle"></p>
 
 # Fettle
 
@@ -21,7 +21,9 @@ uvx --from object-healer fettle tool inspect part.stl
 ```
 
 For a persistent install, use `uv tool install object-healer`. If you installed
-the earlier command with uv, run `uv tool upgrade object-healer`. In a Python
+the earlier command with uv, run `uv tool upgrade object-healer`. For an
+installation pinned to a specific release, use `uv tool install object-healer@latest`
+to move to the current release. In a Python
 virtual environment you can use `python -m pip install --upgrade object-healer`.
 Check `fettle --version` and `object-healer --version` after updating. If they
 differ, check `command -v fettle` for a separate app launcher.
@@ -29,6 +31,15 @@ differ, check `command -v fettle` for a separate app launcher.
 For scan cleanup or the manifold repair fallback, install the extras with
 `uv tool install 'object-healer[scan,manifold]'`. Blender and Bambu Studio
 are separate applications.
+
+On Apple silicon, the [Homebrew tap](https://github.com/Euda1mon1a/homebrew-tap)
+packages both commands with the manifold tools. Use one installation method
+so the shell can find the intended launcher.
+
+```sh
+brew install euda1mon1a/tap/object-healer
+fettle --version
+```
 
 ## Try one mesh
 
@@ -75,11 +86,11 @@ An STL is enough for routine repair. A saved Maquette project with a binary plac
 can also be opened for geometry without installing Maquette. Advanced workflows need
 separate macOS applications. These tools are optional and are not bundled here.
 
-- [Measure a model or freeze a frame](docs/maquette-models.md).
+- [Measure a model or freeze a frame](https://github.com/Euda1mon1a/object-healer/blob/v0.2.1/docs/maquette-models.md).
   GLB import uses a compatible Maquette installation. An animated model also needs
   Repoussé with the pose command and Blender. Pick a frame before repairing it.
   If those apps are unavailable, export a static STL from the original editor.
-- [Check paint before slicing](docs/maquette-paint.md).
+- [Check paint before slicing](https://github.com/Euda1mon1a/object-healer/blob/v0.2.1/docs/maquette-paint.md).
   A painted 3MF can be inspected directly. Reading paint from a reduced Maquette
   project and building its H2C plate require a compatible local Maquette installation.
 
@@ -138,5 +149,5 @@ an explicit destination or an install flag.
 
 ## License
 
-GPL-3.0-or-later. Copyright 2026 Aaron Montgomery. See [LICENSE](LICENSE).
+GPL-3.0-or-later. Copyright 2026 Aaron Montgomery. See [LICENSE](https://github.com/Euda1mon1a/object-healer/blob/v0.2.1/LICENSE).
 ObjectHealer began as the repair step of [Splinter](https://github.com/Euda1mon1a/splinter).

@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.1
+
+- Avoid spurious numerical warnings on macOS when transforming 3MF vertices
+  for the preview. Check empty, single-vertex and batched inputs against
+  the same rotation, scale and translation.
+
 ## v0.2.0
 
 - Fettle adds a mesh and plate workbench. The existing `object-healer` command still works.
