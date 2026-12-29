@@ -9,11 +9,17 @@ def fake_blender(monkeypatch):
     monkeypatch.setattr(cli, "find_blender", lambda env=None: "/bin/blender")
 
 
-def test_version(capsys):
+@pytest.mark.parametrize(("script", "name"), [
+    ("/bin/fettle", "fettle"),
+    ("/bin/object-healer", "object-healer"),
+    ("__main__.py", "object-healer"),
+])
+def test_version(monkeypatch, capsys, script, name):
+    monkeypatch.setattr("sys.argv", [script, "--version"])
     with pytest.raises(SystemExit) as e:
-        cli.main(["--version"])
+        cli.main()
     assert e.value.code == 0
-    assert __version__ in capsys.readouterr().out
+    assert capsys.readouterr().out.strip() == f"{name} {__version__}"
 
 
 @pytest.mark.parametrize("argv", [[], ["gui"]])

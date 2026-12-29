@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.2.0
 
 - Fettle adds a mesh and plate workbench. The existing `object-healer` command still works.
 - Inspect defects, compare a repaired copy and check that Blender can reopen the result.

@@ -16,7 +16,7 @@ from .blender import (DEFAULT_TIMEOUT, SUPPORTED, BlenderNotFound, HealResult, f
 
 def build_parser():
     parser = argparse.ArgumentParser(
-        prog="object-healer",
+        prog="fettle" if Path(sys.argv[0]).stem == "fettle" else "object-healer",
         description="Repair meshes for 3D printing in headless Blender. "
                     "With no command, opens the drag-and-drop window.",
     )
